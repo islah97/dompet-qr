@@ -58,6 +58,19 @@ export function findCard(data: Uint8ClampedArray, width: number, height: number)
       best = { x: x0 / width, y: y0 / height, w: w / width, h: h / height }
     }
   }
+  // Gambar yang memang berbentuk kad mungkin ialah kad itu sendiri (biasa bagi gambar dari Google).
+  // Bentuk kecil di dalamnya hanyalah corak kad, melainkan latarnya jelas latar kosong.
+  const shape = width / height / cardRatio
+  if (best && shape > 0.88 && shape < 1.12 && bestArea < size * 0.5) {
+    const plain = Math.max(...back) - Math.min(...back) < 30
+    let outside = 0
+    for (let i = 0; i < size; i++) {
+      const x = (i % width) / width
+      const y = Math.floor(i / width) / height
+      if (differs(i) && (x < best.x || x > best.x + best.w || y < best.y || y > best.y + best.h)) outside++
+    }
+    if (!plain || outside > size * 0.03) return null
+  }
   return best
 }
 

@@ -144,6 +144,21 @@ describe('gambar kad', () => {
     const found = findCard(page([[0, 0, 200, 20], [20, 100, 158, 100], [20, 250, 60, 20]]), 200, 400)
     expect(found).toEqual({ x: 0.1, y: 0.25, w: 0.79, h: 0.25 })
   })
+  it('gambar kad penuh tidak dizum ke corak di dalamnya', () => {
+    const image = (back: number[], shapes: [number, number, number, number][]) => {
+      const data = new Uint8ClampedArray(317 * 200 * 4)
+      for (let i = 0; i < 317 * 200; i++) data.set([...back, 255], i * 4)
+      for (const [x, y, w, h] of shapes)
+        for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) data.set([230, 200, 90, 255], (j * 317 + i) * 4)
+      return data
+    }
+    const panel: [number, number, number, number] = [140, 70, 140, 88]
+    // Kad berwarna, dan kad hitam dengan tulisan serta cip di luar panel.
+    expect(findCard(image([18, 58, 122], [panel]), 317, 200)).toBeNull()
+    expect(findCard(image([10, 10, 10], [panel, [20, 20, 110, 25], [20, 80, 45, 35]]), 317, 200)).toBeNull()
+    // Kad di atas latar putih dengan jidar besar masih dikesan.
+    expect(findCard(image([255, 255, 255], [panel]), 317, 200)).not.toBeNull()
+  })
   it('tidak meneka jika tiada bentuk kad', () => {
     expect(findCard(page([[10, 10, 80, 200]]), 200, 400)).toBeNull()
     expect(findCard(page([]), 200, 400)).toBeNull()
