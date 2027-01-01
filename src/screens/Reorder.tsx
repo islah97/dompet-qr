@@ -2,7 +2,7 @@ import { ChevronDown, ChevronUp, GripVertical, Star } from 'lucide-react'
 import { Reorder as Motion, useDragControls } from 'motion/react'
 import { useRef, useState } from 'react'
 import { IconButton, Screen, toast } from '../components/ui'
-import { Thumb } from '../components/WalletCard'
+import { Mark } from '../components/QrPaper'
 import { back } from '../lib/router'
 import { reorder, useStore } from '../lib/store'
 import type { QrCard } from '../lib/types'
@@ -57,7 +57,7 @@ function Row({ card, primary, first, last, onShift, onDrop }: {
       className="relative flex items-center gap-2 rounded-2xl bg-surface py-2 pr-1"
     >
       <span aria-hidden onPointerDown={(e) => controls.start(e)} className="grid size-11 shrink-0 cursor-grab touch-none place-items-center text-muted"><GripVertical size={22} /></span>
-      <span className="grid w-16 shrink-0 place-items-center"><Thumb card={card} className="h-10 w-12 text-sm" /></span>
+      <Mark bank={card.bank} color={card.color} className="size-11 text-xs" />
       <span className="ml-1 min-w-0 grow select-none">
         <span className="flex items-center gap-1.5"><span className="truncate font-bold">{card.owner}</span>{primary && <Star size={15} fill="currentColor" aria-label="QR utama" className="shrink-0 text-accent" />}</span>
         <span className="block truncate text-sm text-muted">{card.bank}</span>

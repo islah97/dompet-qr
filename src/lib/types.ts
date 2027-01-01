@@ -12,9 +12,8 @@ export interface QrCard {
   imageType: string
   /** Sama ada kod QR berjaya dibaca semasa gambar disimpan. */
   readable: boolean
-  /** Gambar muka kad pilihan pengguna. Tidak pernah dimasukkan dalam kad kongsi. */
-  art?: ArrayBuffer
-  artType?: string
+  /** Gambar penuh dari app bank (ada bingkai, nama dan logo), bukan kod yang dipotong rapat. */
+  framed?: boolean
   order: number
   createdAt: number
   updatedAt: number

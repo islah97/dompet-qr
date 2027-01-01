@@ -20,7 +20,7 @@ export interface Detection {
 }
 
 const maxSource = 2400
-const maxStored = 1200
+const maxStored = 2000
 
 export function makeCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const canvas = document.createElement('canvas')
@@ -32,14 +32,18 @@ export function makeCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRend
   return [canvas, ctx]
 }
 
-export function loadImage(blob: Blob): Promise<HTMLImageElement> {
-  const url = URL.createObjectURL(blob)
+export function loadUrl(url: string): Promise<HTMLImageElement> {
   const img = new Image()
-  return new Promise<HTMLImageElement>((resolve, reject) => {
+  return new Promise((resolve, reject) => {
     img.onload = () => resolve(img)
     img.onerror = () => reject(new Error('Gambar tidak dapat dibuka'))
     img.src = url
-  }).finally(() => setTimeout(() => URL.revokeObjectURL(url), 10_000))
+  })
+}
+
+export function loadImage(blob: Blob): Promise<HTMLImageElement> {
+  const url = URL.createObjectURL(blob)
+  return loadUrl(url).finally(() => setTimeout(() => URL.revokeObjectURL(url), 10_000))
 }
 
 /** Buka gambar (orientasi EXIF diurus pelayar) di atas latar putih, saiz dihadkan. */
@@ -150,6 +154,70 @@ export function withQuietZone(source: HTMLCanvasElement, found: Detection): HTML
   ctx.fillRect(0, 0, canvas.width, canvas.height)
   ctx.drawImage(source, pad, pad)
   return canvas
+}
+
+export interface Picture {
+  image: ArrayBuffer
+  imageType: string
+  readable: boolean
+  framed: boolean
+}
+
+/** Sediakan gambar untuk disimpan. Gambar penuh kekal seadanya; hanya kod yang rapat diberi jidar. */
+export async function toPicture(source: HTMLCanvasElement): Promise<Picture> {
+  const found = await detect(source)
+  const blob = await encode(found ? withQuietZone(source, found) : source)
+  const framed = found ? found.code.w * found.code.h < 0.5 : source.height > source.width * 1.2
+  return { image: await blob.arrayBuffer(), imageType: blob.type, readable: !!found, framed }
+}
+
+/**
+ * Cari poster QR dalam screenshot: bermula dari kod, kembang ke setiap arah sehingga
+ * bertemu jalur kosong (satu warna), iaitu latar app di luar poster.
+ */
+export function posterAround(data: Uint8ClampedArray, w: number, h: number, code: Rect): Rect {
+  const left = Math.floor(code.x * w)
+  const right = Math.min(w - 1, Math.ceil((code.x + code.w) * w))
+  const top = Math.floor(code.y * h)
+  const bottom = Math.min(h - 1, Math.ceil((code.y + code.h) * h))
+  /** Satu garis dianggap kosong jika semua pikselnya hampir sama. */
+  const blank = (across: boolean, at: number, from: number, to: number) => {
+    const first = (across ? at * w + from : from * w + at) * 4
+    for (let i = from; i <= to; i++) {
+      const p = (across ? at * w + i : i * w + at) * 4
+      for (let k = 0; k < 3; k++) if (Math.abs(data[p + k] - data[first + k]) > 14) return false
+    }
+    return true
+  }
+  const run = Math.max(2, Math.round(h * 0.006))
+  const reach = (across: boolean, start: number, by: 1 | -1, end: number, from: number, to: number) => {
+    let quiet = 0
+    for (let at = start; at !== end + by; at += by) {
+      quiet = blank(across, at, from, to) ? quiet + 1 : 0
+      if (quiet >= run) return at - by * (quiet - 1)
+    }
+    return end
+  }
+  const y1 = reach(true, top, -1, 0, 0, w - 1)
+  const y2 = reach(true, bottom, 1, h - 1, 0, w - 1)
+  const x1 = reach(false, left, -1, 0, y1, y2)
+  const x2 = reach(false, right, 1, w - 1, y1, y2)
+  const side = right - left
+  // Poster tanpa bingkai: jalur putih di sekeliling kod bukan penghujung poster. Ambil anggaran yang selesa.
+  if (y2 - y1 < side * 1.3 || x2 - x1 < side * 1.05) {
+    const a = clamp((top - side * 0.6) / h)
+    const b = clamp((bottom + side * 0.45) / h)
+    const l = clamp((left - side * 0.25) / w)
+    return { x: l, y: a, w: clamp((right + side * 0.25) / w) - l, h: b - a }
+  }
+  return { x: x1 / w, y: y1 / h, w: (x2 - x1 + 1) / w, h: (y2 - y1 + 1) / h }
+}
+
+export function findPoster(source: HTMLCanvasElement, code: Rect): Rect {
+  const scale = Math.min(1, 900 / Math.max(source.width, source.height))
+  const [canvas, ctx] = makeCanvas(source.width * scale, source.height * scale)
+  ctx.drawImage(source, 0, 0, canvas.width, canvas.height)
+  return posterAround(ctx.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height, code)
 }
 
 /** Pecahkan sudut kod kepada putaran 90 darjah dan baki kecil untuk meluruskannya. */

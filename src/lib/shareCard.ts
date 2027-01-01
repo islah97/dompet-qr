@@ -1,5 +1,5 @@
-import { initialsOf } from './banks'
-import { loadImage, makeCanvas, toBlob } from './image'
+import { initialsOf, logoOf } from './banks'
+import { loadImage, loadUrl, makeCanvas, toBlob } from './image'
 import type { QrCard } from './types'
 import { paintWeave, textOn, weaveFor } from './weave'
 
@@ -54,17 +54,19 @@ export async function renderShareCard(card: QrCard): Promise<HTMLCanvasElement> 
   const W = 1080
   const margin = 56
   const inner = W - margin * 2
-  const pad = 64
+  // Gambar penuh sudah ada bingkai dan nama sendiri, jadi ia diberi ruang lebih besar.
+  const pad = card.framed ? 32 : 64
+  const tallest = card.framed ? 1.5 : 1.25
   const qr = inner - pad * 2
 
   const ratio = img.naturalHeight / img.naturalWidth
-  const qw = ratio > 1.25 ? (qr * 1.25) / ratio : qr
+  const qw = ratio > tallest ? (qr * tallest) / ratio : qr
   const qh = qw * ratio
 
   const [, measure] = makeCanvas(1, 1)
   const name = fitText(measure, card.owner, qr, 2, 68, 40, 800)
   const head = 168
-  const panel = pad + qh + 48 + name.lines.length * name.size * 1.16 + 62 + pad - 12
+  const panel = card.framed ? qh + pad * 2 : pad + qh + 48 + name.lines.length * name.size * 1.16 + 62 + pad - 12
   const H = Math.round(head + panel + margin)
 
   const [canvas, ctx] = makeCanvas(W, H)
@@ -74,12 +76,34 @@ export async function renderShareCard(card: QrCard): Promise<HTMLCanvasElement> 
 
   ctx.fillStyle = textOn(card.color)
   ctx.textBaseline = 'middle'
-  const mark = initialsOf(card.bank)
-  ctx.font = `800 72px ${family}`
-  ctx.fillText(mark, margin + 8, head / 2 + 6)
-  const markWidth = ctx.measureText(mark).width
-  const bank = fitText(ctx, card.bank, inner - markWidth - 48, 1, 44, 28, 600)
-  ctx.fillText(bank.lines[0], margin + 8 + markWidth + 28, head / 2 + 8)
+  const logo = logoOf(card.bank)
+  const art = logo && (await loadUrl(logo).catch(() => null))
+  let markWidth = 112
+  if (art) {
+    ctx.save()
+    ctx.beginPath()
+    if (ctx.roundRect) ctx.roundRect(margin, (head - 112) / 2, 112, 112, 25)
+    else ctx.rect(margin, (head - 112) / 2, 112, 112)
+    ctx.clip()
+    ctx.drawImage(art, margin, (head - 112) / 2, 112, 112)
+    ctx.restore()
+  } else {
+    const mark = initialsOf(card.bank)
+    ctx.font = `800 72px ${family}`
+    ctx.fillText(mark, margin + 8, head / 2 + 6)
+    markWidth = ctx.measureText(mark).width + 8
+  }
+  const textX = margin + markWidth + 28
+  const room = W - margin - textX
+  if (card.framed) {
+    const owner = fitText(ctx, card.owner, room, 1, 44, 28, 800)
+    ctx.fillText(owner.lines[0], textX, head / 2 - 18)
+    const bank = fitText(ctx, card.bank, room, 1, 34, 24, 500)
+    ctx.fillText(bank.lines[0], textX, head / 2 + 32)
+  } else {
+    const bank = fitText(ctx, card.bank, room, 1, 44, 28, 600)
+    ctx.fillText(bank.lines[0], textX, head / 2 + 8)
+  }
 
   ctx.fillStyle = '#fff'
   ctx.beginPath()
@@ -87,6 +111,7 @@ export async function renderShareCard(card: QrCard): Promise<HTMLCanvasElement> 
   else ctx.rect(margin, head, inner, panel)
   ctx.fill()
   ctx.drawImage(img, (W - qw) / 2, head + pad, qw, qh)
+  if (card.framed) return canvas
 
   ctx.textAlign = 'center'
   ctx.textBaseline = 'alphabetic'

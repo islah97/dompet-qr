@@ -1,7 +1,7 @@
 import { ChevronLeft, ChevronRight, Pencil, Share2, Star, X } from 'lucide-react'
 import { animate, AnimatePresence, motion, useMotionValue, useReducedMotion, useTransform, type PanInfo } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
-import { Thumb, useImageUrl } from '../components/WalletCard'
+import { Mark, useImageUrl } from '../components/QrPaper'
 import { Button, IconButton, toast } from '../components/ui'
 import { back, go, replace } from '../lib/router'
 import { setActive, togglePrimary, useStore } from '../lib/store'
@@ -163,16 +163,25 @@ function Slide({ card }: { card: QrCard }) {
   return (
     <>
       <div className="flex max-w-full shrink-0 items-center gap-3">
-        <Thumb card={card} className="h-11 min-w-11 px-2 text-base" />
+        <Mark bank={card.bank} color={card.color} className="size-12 text-sm" />
         <div className="min-w-0">
-          <p className="truncate text-lg font-bold leading-tight">{card.bank}</p>
-          <p className="text-sm text-muted">{labelText[card.label]}</p>
+          {card.framed ? (
+            <>
+              <p className={`line-clamp-4 font-extrabold leading-tight wrap-break-word ${card.owner.length > 32 ? 'text-base' : 'text-xl'}`}>{card.owner}</p>
+              <p className="truncate text-sm text-muted">{card.bank}, {labelText[card.label]}</p>
+            </>
+          ) : (
+            <>
+              <p className="truncate text-lg font-bold leading-tight">{card.bank}</p>
+              <p className="text-sm text-muted">{labelText[card.label]}</p>
+            </>
+          )}
         </div>
       </div>
       {url && (
-        <img src={url} alt={`Kod QR ${card.bank} untuk ${card.owner}`} draggable={false} className="min-h-0 w-full max-w-[min(100%,54dvh)] shrink object-contain select-none" />
+        <img src={url} alt={`Kod QR ${card.bank} untuk ${card.owner}`} draggable={false} className={`min-h-0 w-full shrink object-contain select-none ${card.framed ? '' : 'max-w-[min(100%,54dvh)]'}`} />
       )}
-      <p className={`line-clamp-3 max-w-full shrink-0 text-center font-extrabold leading-[1.12] text-balance wrap-break-word ${card.owner.length > 36 ? 'text-[clamp(1.15rem,5.6vw,1.75rem)]' : 'text-[clamp(1.5rem,7.5vw,2.25rem)]'}`}>{card.owner}</p>
+      {!card.framed && <p className={`line-clamp-3 max-w-full shrink-0 text-center font-extrabold leading-[1.12] text-balance wrap-break-word ${card.owner.length > 36 ? 'text-[clamp(1.15rem,5.6vw,1.75rem)]' : 'text-[clamp(1.5rem,7.5vw,2.25rem)]'}`}>{card.owner}</p>}
       {!card.readable && (
         <p className="shrink-0 text-center text-sm font-medium text-[#7f4600]">Kod ini tidak dapat dibaca semasa disimpan. Uji imbas, atau ganti gambar melalui Edit.</p>
       )}

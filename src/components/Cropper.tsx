@@ -1,6 +1,6 @@
-import { RotateCw, ScanLine } from 'lucide-react'
+import { Frame, Maximize, RotateCw, ScanLine } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { crop, detect, encode, fullRect, rotate, straighten, turnRect, withQuietZone, type Rect } from '../lib/image'
+import { crop, detect, findPoster, fullRect, rotate, straighten, toPicture, turnRect, type Detection, type Picture, type Rect } from '../lib/image'
 import { Button, Notice } from './ui'
 
 const min = 0.08
@@ -26,12 +26,7 @@ export function adjust(r: Rect, handle: Handle, dx: number, dy: number): Rect {
   return { x, y, w: right - x, h: bottom - y }
 }
 
-export interface CropResult {
-  blob: Blob
-  readable: boolean
-}
-
-export function Cropper({ source, onDone, onCancel }: { source: HTMLCanvasElement; onDone: (r: CropResult) => void; onCancel: () => void }) {
+export function Cropper({ source, onDone, onCancel }: { source: HTMLCanvasElement; onDone: (r: Picture) => void; onCancel: () => void }) {
   const [turns, setTurns] = useState(0)
   const [tilt, setTilt] = useState(0)
   const [rect, setRect] = useState<Rect>(fullRect)
@@ -55,28 +50,30 @@ export function Cropper({ source, onDone, onCancel }: { source: HTMLCanvasElemen
     out.getContext('2d')?.drawImage(canvas, 0, 0, out.width, out.height)
   }, [canvas])
 
-  /** Luruskan gambar ikut kod QR dan potong terus ke kod itu. */
-  const fitToCode = async (live: () => boolean) => {
+  /** Luruskan gambar ikut kod QR, kemudian potong ke poster penuh atau ke kod itu sahaja. */
+  const fit = async (to: 'poster' | 'kod', live: () => boolean) => {
+    const area = (image: HTMLCanvasElement, d: Detection) => (to === 'kod' ? d.box : findPoster(image, d.code))
     const found = await detect(source)
     if (!live()) return
     if (!found) return setRect(fullRect)
     const fix = straighten(found.angle)
-    const straight = fix.turns || fix.tilt ? await detect(rotate(rotate(source, fix.turns * 90), fix.tilt)) : found
+    const upright = rotate(rotate(source, fix.turns * 90), fix.tilt)
+    const straight = upright === source ? found : await detect(upright)
     if (!live()) return
     if (straight) {
       setTurns(fix.turns)
       setTilt(fix.tilt)
-      setRect(straight.box)
+      setRect(area(upright, straight))
     } else {
       setTurns(0)
       setTilt(0)
-      setRect(found.box)
+      setRect(area(source, found))
     }
   }
 
   useEffect(() => {
     let live = true
-    void fitToCode(() => live)
+    void fit('poster', () => live)
     return () => {
       live = false
     }
@@ -126,9 +123,7 @@ export function Cropper({ source, onDone, onCancel }: { source: HTMLCanvasElemen
     setBusy(true)
     setFailed(false)
     try {
-      const out = crop(canvas, rect)
-      const found = await detect(out)
-      onDone({ blob: await encode(found ? withQuietZone(out, found) : out), readable: !!found })
+      onDone(await toPicture(crop(canvas, rect)))
     } catch {
       setFailed(true)
       setBusy(false)
@@ -167,7 +162,9 @@ export function Cropper({ source, onDone, onCancel }: { source: HTMLCanvasElemen
 
       <div className="grid grid-cols-2 gap-3">
         <Button onClick={() => { setTurns((t) => (t + 1) % 4); setRect(turnRect) }}><RotateCw size={18} /> Putar 90°</Button>
-        <Button onClick={() => void fitToCode(() => true)}><ScanLine size={18} /> Cari kod QR</Button>
+        <Button onClick={() => void fit('kod', () => true)}><ScanLine size={18} /> Kod sahaja</Button>
+        <Button onClick={() => void fit('poster', () => true)}><Frame size={18} /> Poster QR</Button>
+        <Button onClick={() => setRect(fullRect)}><Maximize size={18} /> Penuh</Button>
       </div>
       <label className="grid grid-cols-[auto_1fr_3rem] items-center gap-3 font-semibold">
         Luruskan

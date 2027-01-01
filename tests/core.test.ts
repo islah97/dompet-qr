@@ -1,11 +1,10 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { backupDue, parseBackup, serialize } from '../src/lib/backup'
-import { banks, colorFor, initialsOf } from '../src/lib/banks'
+import { banks, colorFor, initialsOf, logoOf } from '../src/lib/banks'
 import { offsetOf } from '../src/components/Deck'
 import { adjust } from '../src/components/Cropper'
-import { cardRatio, findCard, frameRect } from '../src/lib/art'
-import { straighten, turnRect } from '../src/lib/image'
+import { posterAround, straighten, turnRect } from '../src/lib/image'
 import { buildMessage, formatAmount } from '../src/lib/message'
 import { parse } from '../src/lib/router'
 import { deleteCard, displayOrder, getState, load, mergeCards, reorder, restore, saveCard, updateSettings } from '../src/lib/store'
@@ -43,6 +42,11 @@ describe('bank dan warna', () => {
     expect(initialsOf('Kiple')).toBe('KI')
     expect(colorFor('Kiple')).toBe(colorFor('kiple '))
   })
+  it('semua bank ada logo kecuali BigPay dan nama sendiri', () => {
+    expect(banks.filter((b) => !logoOf(b.name)).map((b) => b.name)).toEqual(['BigPay'])
+    expect(new Set(banks.map((b) => b.logo)).size).toBe(banks.length)
+    expect(logoOf('Koperasi Contoh')).toBeUndefined()
+  })
   it('teks pada setiap kad ada kontras mencukupi (4:1)', () => {
     for (const b of banks) {
       const [hi, lo] = [luminance(b.color), luminance(textOn(b.color))].sort((a, z) => z - a)
@@ -58,14 +62,10 @@ describe('backup', () => {
     const out = parseBackup(serialize(cards, { ...defaultSettings, primaryId: 'b', openPrimary: true }, 99))
     expect(out).toEqual({ cards, primaryId: 'b', openPrimary: true, exportedAt: 99 })
   })
-  it('gambar kad pergi balik; backup lama tanpa gambar masih diterima', () => {
-    const withArt = card('a', { art: bytes(9, 8, 7), artType: 'image/jpeg' })
-    const [a, b] = parseBackup(serialize([withArt, card('b', { order: 1 })], defaultSettings)).cards
-    expect(a).toEqual(withArt)
-    expect('art' in b).toBe(false)
-    const raw = JSON.parse(serialize([withArt], defaultSettings))
-    raw.cards[0].artType = 'text/html'
-    expect(() => parseBackup(JSON.stringify(raw))).toThrow()
+  it('gambar kad dari versi lama dibuang, tanda gambar penuh kekal', () => {
+    const raw = JSON.parse(serialize([card('a', { framed: true })], defaultSettings))
+    Object.assign(raw.cards[0], { art: 'AAAA', artType: 'image/png', color: '#123456' })
+    expect(parseBackup(JSON.stringify(raw)).cards[0]).toEqual(card('a', { framed: true }))
   })
   it('tolak fail yang salah atau rosak', () => {
     const good = JSON.parse(serialize([card('a')], defaultSettings))
@@ -112,6 +112,12 @@ describe('simpanan', () => {
     expect(getState().cards.map((c) => c.id)).toEqual(['c', 'b'])
     expect(getState().settings).toMatchObject({ primaryId: null, openPrimary: false })
   })
+  it('gambar kad lama dibuang dari simpanan semasa dibuka', async () => {
+    await saveCard({ ...card('a', { color: '#123456' }), art: bytes(1), artType: 'image/png' } as QrCard)
+    await load()
+    await load()
+    expect(getState().cards).toEqual([card('a')])
+  })
   it('gabung simpan versi terbaru, ganti buang yang lama', async () => {
     await saveCard(card('a', { owner: 'Lama', updatedAt: 1 }))
     await saveCard(card('x', { order: 1, owner: 'Saya', updatedAt: 9 }))
@@ -134,42 +140,27 @@ describe('simpanan', () => {
   })
 })
 
-describe('gambar kad', () => {
-  const page = (rects: [number, number, number, number][]) => {
-    const data = new Uint8ClampedArray(200 * 400 * 4).fill(255)
-    for (const [x, y, w, h] of rects)
-      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) data.set([20, 60, 140, 255], (j * 200 + i) * 4)
+describe('poster QR dalam screenshot', () => {
+  const screen = (shapes: [number, number, number, number, number][]) => {
+    const data = new Uint8ClampedArray(200 * 400 * 4).fill(240)
+    for (const [x, y, w, h, v] of shapes)
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) data.set([v, v, v, 255], (j * 200 + i) * 4)
     return data
   }
-  it('jumpa kad dalam screenshot dan abaikan bentuk lain', () => {
-    const found = findCard(page([[0, 0, 200, 20], [20, 100, 158, 100], [20, 250, 60, 20]]), 200, 400)
-    expect(found).toEqual({ x: 0.1, y: 0.25, w: 0.79, h: 0.25 })
+  const code = { x: 0.3, y: 0.4, w: 0.4, h: 0.2 }
+  const bar: [number, number, number, number, number] = [10, 5, 60, 10, 0]
+  it('ambil seluruh poster berbingkai, tanpa bar status dan butang', () => {
+    const r = posterAround(screen([bar, [20, 100, 160, 200, 90], [26, 130, 148, 164, 255], [60, 160, 80, 80, 0], [40, 350, 120, 30, 50]]), 200, 400, code)
+    expect(r.x * 200).toBeCloseTo(19, 0)
+    expect(r.y * 400).toBeCloseTo(99, 0)
+    expect((r.x + r.w) * 200).toBeCloseTo(181, 0)
+    expect((r.y + r.h) * 400).toBeCloseTo(301, 0)
   })
-  it('gambar kad penuh tidak dizum ke corak di dalamnya', () => {
-    const image = (back: number[], shapes: [number, number, number, number][]) => {
-      const data = new Uint8ClampedArray(317 * 200 * 4)
-      for (let i = 0; i < 317 * 200; i++) data.set([...back, 255], i * 4)
-      for (const [x, y, w, h] of shapes)
-        for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) data.set([230, 200, 90, 255], (j * 317 + i) * 4)
-      return data
-    }
-    const panel: [number, number, number, number] = [140, 70, 140, 88]
-    // Kad berwarna, dan kad hitam dengan tulisan serta cip di luar panel.
-    expect(findCard(image([18, 58, 122], [panel]), 317, 200)).toBeNull()
-    expect(findCard(image([10, 10, 10], [panel, [20, 20, 110, 25], [20, 80, 45, 35]]), 317, 200)).toBeNull()
-    // Kad di atas latar putih dengan jidar besar masih dikesan.
-    expect(findCard(image([255, 255, 255], [panel]), 317, 200)).not.toBeNull()
-  })
-  it('tidak meneka jika tiada bentuk kad', () => {
-    expect(findCard(page([[10, 10, 80, 200]]), 200, 400)).toBeNull()
-    expect(findCard(page([]), 200, 400)).toBeNull()
-  })
-  it('bingkai potongan kekal dalam gambar dengan nisbah kad', () => {
-    const r = frameRect({ zoom: 2, cx: -50, cy: 9999 }, 1000, 2000)
-    expect(r.w / r.h).toBeCloseTo(cardRatio)
-    expect(r).toMatchObject({ x: 0, w: 500 })
-    expect(r.y + r.h).toBeCloseTo(2000)
-    expect(frameRect({ zoom: 0.1, cx: 0, cy: 0 }, 1000, 2000).w).toBe(1000)
+  it('poster tanpa bingkai: anggaran selesa di sekeliling kod', () => {
+    const r = posterAround(screen([bar, [60, 160, 80, 80, 0]]), 200, 400, code)
+    expect(r.y).toBeLessThan(0.3)
+    expect(r.y + r.h).toBeGreaterThan(0.65)
+    expect(r.x).toBeGreaterThan(0)
   })
 })
 

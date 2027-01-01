@@ -3,9 +3,8 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Deck, SampleDeck } from '../components/Deck'
 import { Button, IconButton, inputClass, Sheet, toast } from '../components/ui'
-import { Thumb, useArtUrl, useFace } from '../components/WalletCard'
+import { Mark, useFace } from '../components/QrPaper'
 import { backupDue, snoozeUntil } from '../lib/backup'
-import { initialsOf } from '../lib/banks'
 import { isStandalone } from '../lib/platform'
 import { go } from '../lib/router'
 import { displayOrder, setActive, togglePrimary, updateSettings, useStore } from '../lib/store'
@@ -152,7 +151,7 @@ export function Home() {
   )
 }
 
-/** Rel kad mini: pilih bank dengan satu sentuhan. Guna gambar kad jika ada. */
+/** Rel logo: pilih bank dengan satu sentuhan. */
 function Rail({ cards, activeId, onSelect }: { cards: QrCard[]; activeId?: string; onSelect: (id: string) => void }) {
   const rail = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -175,11 +174,11 @@ function Rail({ cards, activeId, onSelect }: { cards: QrCard[]; activeId?: strin
 
 function RailItem({ label, text, on, onClick, children }: { label: string; text: string; on?: boolean; onClick: () => void; children: ReactNode }) {
   return (
-    <motion.button type="button" aria-label={label} aria-pressed={on} whileTap={{ scale: 0.93 }} onClick={onClick} className="w-[4.75rem] shrink-0">
+    <motion.button type="button" aria-label={label} aria-pressed={on} whileTap={{ scale: 0.93 }} onClick={onClick} className="w-[4.25rem] shrink-0">
       <motion.span
         animate={{ y: on ? -5 : 0 }}
         transition={{ type: 'spring', stiffness: 480, damping: 24 }}
-        className={`block aspect-[1.586] overflow-hidden rounded-[10px] ${on ? 'shadow-[0_0_0_2px_var(--canvas),0_0_0_4.5px_var(--ink)]' : ''}`}
+        className={`mx-auto block size-[3.6rem] rounded-[22%] ${on ? 'shadow-[0_0_0_2px_var(--canvas),0_0_0_4.5px_var(--ink)]' : ''}`}
       >
         {children}
       </motion.span>
@@ -189,15 +188,9 @@ function RailItem({ label, text, on, onClick, children }: { label: string; text:
 }
 
 function Mini({ card, text, on, onSelect }: { card: QrCard; text: string; on: boolean; onSelect: () => void }) {
-  const face = useFace(card.bank, card.color)
-  const art = useArtUrl(card)
   return (
     <RailItem label={`${card.bank}, ${card.owner}`} text={text} on={on} onClick={onSelect}>
-      {card.art ? (
-        <span style={{ backgroundColor: card.color }} className="block size-full">{art && <img src={art} alt="" draggable={false} className="size-full object-cover" />}</span>
-      ) : (
-        <span style={face} className="wide grid size-full place-items-center text-lg font-extrabold">{initialsOf(card.bank)}</span>
-      )}
+      <Mark bank={card.bank} color={card.color} className="size-full text-base" />
     </RailItem>
   )
 }
@@ -217,7 +210,7 @@ function All({ cards, primaryId, onPick, onReorder }: { cards: QrCard[]; primary
         {found.map((c) => (
           <li key={c.id}>
             <button type="button" onClick={() => onPick(c)} className="flex min-h-16 w-full items-center gap-3 rounded-xl px-1 text-left active:bg-surface">
-              <span className="grid w-16 shrink-0 place-items-center"><Thumb card={c} className="h-10 w-14 text-sm" /></span>
+              <span className="grid shrink-0 place-items-center"><Mark bank={c.bank} color={c.color} className="size-11 text-xs" /></span>
               <span className="min-w-0 grow">
                 <span className="block truncate font-bold">{c.owner}</span>
                 <span className="block truncate text-sm text-muted">{c.bank}, {labelText[c.label]}</span>

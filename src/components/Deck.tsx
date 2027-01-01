@@ -1,8 +1,8 @@
-import { Star, TriangleAlert } from 'lucide-react'
+import { Star } from 'lucide-react'
 import { animate, AnimatePresence, motion, useMotionValue, useReducedMotion, useTransform, type PanInfo } from 'motion/react'
 import { useEffect, useRef, type ReactNode } from 'react'
-import { labelText, type QrCard } from '../lib/types'
-import { Thumb, useFace, useImageUrl } from './WalletCard'
+import type { QrCard } from '../lib/types'
+import { PaperFace, useFace } from './QrPaper'
 
 const spring = { type: 'spring', stiffness: 330, damping: 30 } as const
 /** Jarak mendatar kad di belakang, mengikut kedudukan dalam kipas. */
@@ -56,7 +56,6 @@ function Paper({ card, offset, primary, onStep, onOpen, onSelect, onStar }: {
   const rest = Math.sign(offset) * spread[depth]
   const reduced = useReducedMotion()
   const face = useFace(card.bank, card.color)
-  const url = useImageUrl(card)
   const x = useMotionValue(rest)
   // Satu nilai mengawal kedudukan dan condong, jadi seretan dan kipas bergerak sebagai satu.
   const rotate = useTransform(x, (v) => 10 * Math.tanh(v / 60))
@@ -101,20 +100,7 @@ function Paper({ card, offset, primary, onStep, onOpen, onSelect, onStar }: {
           aria-label={`Papar penuh QR ${card.owner}, ${card.bank}`}
           className="flex size-full flex-col rounded-[inherit] p-4 text-left text-[#25131f] select-none"
         >
-          <span className="flex min-w-0 items-center gap-2.5 pr-10">
-            <Thumb card={card} className="h-9 min-w-10 px-1.5 text-xs" />
-            <span className="min-w-0">
-              <span className="block truncate font-bold leading-tight">{card.bank}</span>
-              <span className="block text-xs leading-snug text-[#6e5a68]">{labelText[card.label]}</span>
-            </span>
-          </span>
-          <span className="-mx-2.5 grid min-h-0 flex-1 place-items-center">
-            {url && <img src={url} alt="" draggable={false} className="size-full min-h-0 object-contain" />}
-          </span>
-          <span className={`line-clamp-2 w-full text-center font-extrabold leading-[1.15] text-balance wrap-break-word ${card.owner.length > 26 ? 'text-[0.95rem]' : 'text-xl'}`}>{card.owner}</span>
-          {!card.readable && (
-            <span className="mt-1 flex items-center justify-center gap-1.5 text-xs font-semibold text-[#7f4600]"><TriangleAlert size={14} /> Kod tidak dapat dibaca</span>
-          )}
+          <PaperFace card={card} />
         </motion.button>
         {front && (
           <button type="button" aria-pressed={primary} aria-label={primary ? 'Buang daripada QR utama' : 'Jadikan QR utama'} onClick={onStar} className="absolute right-2 top-2.5 grid size-11 place-items-center rounded-full text-[#7b1e4e]">

@@ -1,3 +1,4 @@
+import { colorFor } from './banks'
 import type { Label, QrCard, Settings } from './types'
 
 const day = 86_400_000
@@ -32,7 +33,7 @@ export function serialize(cards: QrCard[], settings: Settings, now = Date.now())
     exportedAt: now,
     primaryId: settings.primaryId,
     openPrimary: settings.openPrimary,
-    cards: cards.map((c) => ({ ...c, image: toBase64(c.image), art: c.art && toBase64(c.art) })),
+    cards: cards.map((c) => ({ ...c, image: toBase64(c.image) })),
   })
 }
 
@@ -67,22 +68,18 @@ export function parseBackup(text: string): Backup {
     if (!ok) throw new BackupError('Fail backup ini rosak. Tiada apa-apa diubah dalam dompet anda.')
     seen.add(c.id)
     let image: ArrayBuffer
-    let art: ArrayBuffer | undefined
     try {
       image = fromBase64(c.image)
-      if (c.art !== undefined) {
-        if (typeof c.art !== 'string' || !c.art || !imageTypes.includes(c.artType)) throw new Error('art')
-        art = fromBase64(c.art)
-      }
     } catch {
       throw new BackupError('Fail backup ini rosak. Tiada apa-apa diubah dalam dompet anda.')
     }
     const label: Label = c.label === 'bisnes' ? 'bisnes' : 'peribadi'
     const time = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
     return {
-      id: c.id, bank: c.bank, color: c.color, owner: c.owner, label, image, imageType: c.imageType,
+      // Backup lama mungkin ada gambar kad, yang warnanya diambil daripada gambar itu.
+      id: c.id, bank: c.bank, color: 'art' in c ? colorFor(c.bank) : c.color, owner: c.owner, label, image, imageType: c.imageType,
       readable: c.readable === true, order, createdAt: time(c.createdAt), updatedAt: time(c.updatedAt),
-      ...(art && { art, artType: c.artType }),
+      ...(c.framed === true && { framed: true }),
     }
   })
   return {

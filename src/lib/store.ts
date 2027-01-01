@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import type { Backup } from './backup'
+import { withoutArt } from './banks'
 import * as db from './db'
 import { defaultSettings, type QrCard, type Settings } from './types'
 
@@ -34,7 +35,11 @@ export function useStore(): State {
 
 export async function load() {
   try {
-    set({ ...(await db.loadAll()), status: 'ready' })
+    const { cards, settings } = await db.loadAll()
+    const clean = cards.map(withoutArt)
+    set({ cards: clean, settings, status: 'ready' })
+    const old = clean.filter((c, i) => c !== cards[i])
+    if (old.length) await db.commit({ put: old, settings }).catch(console.error)
   } catch (e) {
     console.error(e)
     set({ status: 'error' })

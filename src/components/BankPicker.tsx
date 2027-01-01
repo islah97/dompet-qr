@@ -2,7 +2,7 @@ import { Plus, Search } from 'lucide-react'
 import { useState } from 'react'
 import { banks, colorFor, findBank } from '../lib/banks'
 import { inputClass, Sheet } from './ui'
-import { Mark } from './WalletCard'
+import { Mark } from './QrPaper'
 
 export function BankPicker({ open, onClose, onPick }: { open: boolean; onClose: () => void; onPick: (name: string) => void }) {
   return (
@@ -29,7 +29,7 @@ function List({ onPick }: { onPick: (name: string) => void }) {
       <div className="mt-3 min-h-0 grow overflow-y-auto overscroll-contain pb-4">
         {typed && !findBank(typed) && (
           <button type="button" onClick={() => onPick(typed)} className="mb-2 flex min-h-14 w-full items-center gap-3 rounded-xl border border-dashed border-muted px-3 text-left font-semibold">
-            <Mark bank={typed} color={colorFor(typed)} className="h-10 w-12 text-sm" />
+            <Mark bank={typed} color={colorFor(typed)} className="size-11 text-xs" />
             <span className="min-w-0 grow truncate">Guna “{typed}”</span>
             <Plus size={20} className="text-muted" />
           </button>
@@ -41,7 +41,7 @@ function List({ onPick }: { onPick: (name: string) => void }) {
               {g.items.map((b) => (
                 <li key={b.name}>
                   <button type="button" onClick={() => onPick(b.name)} className="flex min-h-14 w-full items-center gap-3 rounded-xl px-1 text-left font-semibold active:bg-surface">
-                    <Mark bank={b.name} color={b.color} className="h-10 w-12 text-sm" />
+                    <Mark bank={b.name} color={b.color} className="size-11 text-xs" />
                     {b.name}
                   </button>
                 </li>

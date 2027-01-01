@@ -8,7 +8,7 @@ import { plainFile, shareCardFile } from '../lib/shareCard'
 import type { QrCard } from '../lib/types'
 
 export function Share({ card }: { card: QrCard }) {
-  const [format, setFormat] = useState<'kad' | 'qr'>('kad')
+  const [format, setFormat] = useState<'kad' | 'qr'>(card.framed ? 'qr' : 'kad')
   const [cardFile, setCardFile] = useState<File | null>(null)
   const [failed, setFailed] = useState(false)
   const [amount, setAmount] = useState('')
@@ -27,6 +27,7 @@ export function Share({ card }: { card: QrCard }) {
     }
   }, [card])
 
+  const plain = card.framed ? 'Gambar asal' : 'QR sahaja'
   const original = useMemo(() => plainFile(card), [card])
   const file = format === 'kad' ? cardFile : original
   const auto = buildMessage({ owner: card.owner, bank: card.bank, amount, reference })
@@ -80,10 +81,10 @@ export function Share({ card }: { card: QrCard }) {
       }
     >
       <div className="grid grid-cols-1 gap-5">
-        <Segmented label="Gambar untuk dikongsi" value={format} onChange={setFormat} options={[{ value: 'kad', text: 'Kad lengkap' }, { value: 'qr', text: 'QR sahaja' }]} />
+        <Segmented label="Gambar untuk dikongsi" value={format} onChange={setFormat} options={card.framed ? [{ value: 'qr', text: plain }, { value: 'kad', text: 'Kad lengkap' }] : [{ value: 'kad', text: 'Kad lengkap' }, { value: 'qr', text: plain }]} />
         <div className="grid h-[38dvh] min-h-56 place-items-center">
           {failed && format === 'kad' ? (
-            <Notice>Kad gagal dijana. Pilih “QR sahaja” untuk kongsi gambar asal.</Notice>
+            <Notice>Kad gagal dijana. Pilih “{plain}” untuk kongsi gambar asal.</Notice>
           ) : (
             file && preview && <img src={preview} alt={format === 'kad' ? `Kad QR ${card.bank} untuk ${card.owner}` : 'Gambar QR asal'} className="max-h-[38dvh] max-w-full rounded-2xl object-contain shadow-lg" />
           )}

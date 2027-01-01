@@ -6,11 +6,10 @@ Simpan, papar dan kongsi kod QR untuk terima bayaran. Web app (PWA) yang boleh d
 
 ## Ciri
 
-- Tambah QR dari galeri. Kod dicari, diluruskan dan dipotong secara automatik, kemudian disemak sama ada boleh dibaca.
-- Dek QR di skrin utama: kad hadapan terus boleh diimbas, leret atau pilih kad mini untuk bertukar bank.
+- Tambah gambar QR yang disimpan dari app bank. Gambar dipaparkan seperti asal dan disemak sama ada boleh dibaca. Screenshot seluruh skrin dipotong ke poster QR, dan gambar senget diluruskan.
+- Dek QR di skrin utama: kad hadapan terus boleh diimbas, leret atau sentuh logo untuk bertukar bank.
 - Paparan penuh berlatar putih untuk diimbas, dengan skrin yang kekal hidup jika telefon menyokongnya.
 - Kongsi kad QR dan mesej (jumlah serta rujukan jika perlu) ke WhatsApp dan app lain.
-- Gambar kad sendiri (contohnya screenshot kad dari app bank) sebagai muka kad, dipotong ikut nisbah kad sebenar. Gambar kekal dalam peranti dan backup, dan tidak ikut dalam kad kongsi.
 - QR utama, carian, tapisan Peribadi/Bisnes, susun semula, mod gelap.
 - Backup dan pulih dalam satu fail, dengan peringatan berkala.
 
@@ -25,7 +24,7 @@ Pasang **dahulu**, baru tambah QR. Simpanan dalam pelayar dan dalam app boleh be
 
 Tiada pelayan, akaun atau analitik. QR disimpan dalam IndexedDB pada telefon anda sahaja, dan Content Security Policy menyekat sambungan ke laman lain. Fail backup tidak disulitkan, jadi simpan di tempat peribadi. Jangan commit QR atau fail backup sebenar ke repo ini.
 
-DompetQR tidak berkaitan dengan mana-mana bank atau e-wallet.
+DompetQR tidak berkaitan dengan mana-mana bank atau e-wallet. Logo dalam `src/assets/logo` digunakan hanya untuk mengenal pasti bank, dan kekal tanda dagangan pemilik masing-masing. Fail logo diambil dari [SnorSnor9998/Payment-Icon](https://github.com/SnorSnor9998/Payment-Icon).
 
 ## Pembangunan
 
