@@ -1,0 +1,8 @@
+node_modules
+dist
+*.local
+.DS_Store
+# Elak QR atau backup sebenar termasuk dalam repo
+*.dompetqr.json
+dompetqr-backup*
+/qr-saya/
