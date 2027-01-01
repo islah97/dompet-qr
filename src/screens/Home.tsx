@@ -109,7 +109,7 @@ export function Home() {
                     exit={{ opacity: 0, scale: 0.94 }}
                     transition={{ type: 'spring', stiffness: 320, damping: 32, delay: first.current ? Math.min(i, 7) * 0.05 : 0 }}
                     // Kad pertama dipaparkan penuh; selebihnya bertindih seperti dalam dompet.
-                    className={`relative ${i === 0 ? 'mb-4' : i === 1 ? '' : '-mt-32'}`}
+                    className={`relative ${i === 0 ? 'mb-4' : i === 1 ? '' : 'mt-[calc(80px_-_63.05%)]'}`}
                     style={{ zIndex: i }}
                   >
                     <motion.button
@@ -119,9 +119,9 @@ export function Home() {
                       transition={{ type: 'spring', stiffness: 500, damping: 28 }}
                       onClick={() => go(`qr/${card.id}`)}
                       aria-label={`Papar QR ${card.owner}, ${card.bank}`}
-                      className="block w-full rounded-3xl text-left"
+                      className="block w-full rounded-[4.5%/7.1%] text-left"
                     >
-                      <CardFace card={card} primary={card.id === settings.primaryId} showQr={i === 0 || i === shown.length - 1} />
+                      <CardFace card={card} primary={card.id === settings.primaryId} showQr={i === 0 || i === shown.length - 1} covered={i > 0 && i < shown.length - 1} tag={cards.some((o) => o.id !== card.id && o.bank === card.bank)} />
                     </motion.button>
                   </motion.li>
                 ))}
@@ -166,9 +166,9 @@ function Empty() {
             initial={{ opacity: 0, y: 140 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ type: 'spring', stiffness: 260, damping: 28, delay: i * 0.08 }}
-            className={i ? '-mt-35' : ''}
+            className={i ? 'mt-[calc(68px_-_63.05%)]' : ''}
           >
-            <CardFace card={{ ...sample, ...b }} />
+            <CardFace card={{ ...sample, ...b }} covered={i < 2} />
           </motion.div>
         ))}
       </div>

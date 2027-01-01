@@ -9,6 +9,7 @@ Simpan, papar dan kongsi kod QR untuk terima bayaran. Web app (PWA) yang boleh d
 - Tambah QR dari galeri. Kod dicari, diluruskan dan dipotong secara automatik, kemudian disemak sama ada boleh dibaca.
 - Paparan penuh berlatar putih untuk diimbas, dengan skrin yang kekal hidup jika telefon menyokongnya.
 - Kongsi kad QR dan mesej (jumlah serta rujukan jika perlu) ke WhatsApp dan app lain.
+- Gambar kad sendiri (contohnya screenshot kad dari app bank) sebagai muka kad, dipotong ikut nisbah kad sebenar. Gambar kekal dalam peranti dan backup, dan tidak ikut dalam kad kongsi.
 - QR utama, carian, tapisan Peribadi/Bisnes, susun semula, mod gelap.
 - Backup dan pulih dalam satu fail, dengan peringatan berkala.
 

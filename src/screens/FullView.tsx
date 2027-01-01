@@ -1,7 +1,7 @@
 import { ChevronLeft, ChevronRight, Pencil, Share2, Star, X } from 'lucide-react'
 import { animate, AnimatePresence, motion, useMotionValue, useReducedMotion, useTransform, type PanInfo } from 'motion/react'
-import { useEffect, useRef, useState } from 'react'
-import { Mark, useFace, useImageUrl } from '../components/WalletCard'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Thumb, useArtUrl, useFace, useImageUrl } from '../components/WalletCard'
 import { Button, IconButton, toast } from '../components/ui'
 import { back, go, replace } from '../lib/router'
 import { updateSettings, useStore } from '../lib/store'
@@ -10,9 +10,11 @@ import { useWakeLock } from '../lib/wakeLock'
 
 let lastShown = ''
 
+const cardNode = (id: string) => document.querySelector(`[data-card="${CSS.escape(id)}"]`)
+
 /** Kedudukan kad dalam timbunan, sebagai clip-path supaya kad kelihatan mengembang tanpa herotan. */
 function cardClip(): string {
-  const node = document.querySelector(`[data-card="${CSS.escape(lastShown)}"]`)
+  const node = cardNode(lastShown)
   if (!node) return 'inset(40% 10% 40% 10% round 24px)'
   let r = node.getBoundingClientRect()
   if (r.top < 0 || r.bottom > innerHeight) {
@@ -20,7 +22,7 @@ function cardClip(): string {
     r = node.getBoundingClientRect()
   }
   const px = (n: number) => `${Math.max(0, Math.round(n))}px`
-  return `inset(${px(r.top)} ${px(innerWidth - r.right)} ${px(innerHeight - r.bottom)} ${px(r.left)} round 24px)`
+  return `inset(${px(r.top)} ${px(innerWidth - r.right)} ${px(innerHeight - r.bottom)} ${px(r.left)} round 16px)`
 }
 
 const open = 'inset(0px 0px 0px 0px round 0px)'
@@ -32,6 +34,19 @@ export function FullView({ card, cards }: { card: QrCard; cards: QrCard[] }) {
   const awake = useWakeLock()
   const reduced = useReducedMotion()
   const face = useFace(card.bank, card.color)
+  const art = useArtUrl(card)
+  // Gambar kad diletak tepat di kedudukan kad asal supaya peralihan nampak bersambung.
+  const cover = useMemo(() => {
+    if (!card.art) return face
+    const r = cardNode(card.id)?.getBoundingClientRect()
+    return {
+      backgroundColor: card.color,
+      backgroundImage: art && `url(${art})`,
+      backgroundRepeat: 'no-repeat',
+      backgroundSize: r ? `${r.width}px ${r.height}px` : 'contain',
+      backgroundPosition: r ? `${r.left}px ${r.top}px` : 'center',
+    }
+  }, [card.id, card.art, card.color, art, face])
   const dialog = useRef<HTMLDivElement>(null)
   const [direction, setDirection] = useState(0)
   const y = useMotionValue(0)
@@ -155,7 +170,7 @@ export function FullView({ card, cards }: { card: QrCard; cards: QrCard[] }) {
       {!reduced && (
         <motion.div
           aria-hidden
-          style={face}
+          style={cover}
           variants={{ initial: { opacity: 1 }, shown: { opacity: 0 }, gone: { opacity: 1 } }}
           transition={{ duration: 0.28, ease: 'easeOut' }}
           className="pointer-events-none absolute inset-0"
@@ -170,7 +185,7 @@ function Slide({ card }: { card: QrCard }) {
   return (
     <>
       <div className="flex max-w-full shrink-0 items-center gap-3">
-        <Mark bank={card.bank} color={card.color} className="h-11 min-w-11 px-2 text-base" />
+        <Thumb card={card} className="h-11 min-w-11 px-2 text-base" />
         <div className="min-w-0">
           <p className="truncate text-lg font-bold leading-tight">{card.bank}</p>
           <p className="text-sm text-muted">{labelText[card.label]}</p>

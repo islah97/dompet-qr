@@ -12,6 +12,9 @@ export interface QrCard {
   imageType: string
   /** Sama ada kod QR berjaya dibaca semasa gambar disimpan. */
   readable: boolean
+  /** Gambar muka kad pilihan pengguna. Tidak pernah dimasukkan dalam kad kongsi. */
+  art?: ArrayBuffer
+  artType?: string
   order: number
   createdAt: number
   updatedAt: number

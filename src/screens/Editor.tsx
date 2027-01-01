@@ -1,5 +1,6 @@
-import { Check, ChevronDown, Crop, ImageUp, Trash2 } from 'lucide-react'
+import { Check, ChevronDown, CreditCard, Crop, ImageUp, Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
+import { ArtCropper, type Art } from '../components/ArtCropper'
 import { BankPicker } from '../components/BankPicker'
 import { Cropper, type CropResult } from '../components/Cropper'
 import { Button, Confirm, Field, inputClass, Notice, Screen, Segmented, toast, Toggle } from '../components/ui'
@@ -35,9 +36,13 @@ export function Editor({ card, onDone, onDeleted }: { card?: QrCard; onDone: () 
   const [tried, setTried] = useState(false)
   const [saving, setSaving] = useState(false)
   const file = useRef<HTMLInputElement>(null)
+  const [art, setArt] = useState<Art | null>(card?.art && card.artType ? { art: card.art, artType: card.artType } : null)
+  const [artSource, setArtSource] = useState<HTMLCanvasElement | null>(null)
+  const [artError, setArtError] = useState('')
+  const artFile = useRef<HTMLInputElement>(null)
 
   const changed = card
-    ? picture !== card || bank !== card.bank || color !== card.color || owner !== card.owner || label !== card.label || primary !== wasPrimary
+    ? picture !== card || bank !== card.bank || color !== card.color || owner !== card.owner || label !== card.label || primary !== wasPrimary || art?.art !== card.art
     : !!picture || !!source
   const close = () => (changed ? setSheet('buang') : back())
 
@@ -58,6 +63,15 @@ export function Editor({ card, onDone, onDeleted }: { card?: QrCard; onDone: () 
     setSource(null)
   }
 
+  const openArt = async (blob: Blob) => {
+    setArtError('')
+    try {
+      setArtSource(await readSource(blob))
+    } catch {
+      setArtError('Gambar ini tidak dapat dibuka. Cuba screenshot semula.')
+    }
+  }
+
   const pickBank = (name: string) => {
     setBank(name)
     setColor(colorFor(name))
@@ -76,6 +90,7 @@ export function Editor({ card, onDone, onDeleted }: { card?: QrCard; onDone: () 
           bank, color, label,
           owner: owner.trim().replace(/\s+/g, ' '),
           image: picture.image, imageType: picture.imageType, readable: picture.readable,
+          ...art,
           order: card?.order ?? cards.reduce((m, c) => Math.max(m, c.order + 1), 0),
           createdAt: card?.createdAt ?? now,
           updatedAt: now,
@@ -91,7 +106,8 @@ export function Editor({ card, onDone, onDeleted }: { card?: QrCard; onDone: () 
     }
   }
 
-  const title = source ? 'Potong gambar' : card ? 'Edit QR' : 'Tambah QR'
+  const cropping = !!source || !!artSource
+  const title = artSource ? 'Potong gambar kad' : source ? 'Potong gambar' : card ? 'Edit QR' : 'Tambah QR'
   const input = (
     <input
       ref={file}
@@ -113,9 +129,9 @@ export function Editor({ card, onDone, onDeleted }: { card?: QrCard; onDone: () 
   return (
     <Screen
       title={title}
-      onClose={source ? () => setSource(null) : close}
+      onClose={source ? () => setSource(null) : artSource ? () => setArtSource(null) : close}
       footer={
-        picture && !source ? (
+        picture && !cropping ? (
           <Button tone="accent" disabled={saving} onClick={() => void save()} className="w-full text-lg">
             {card ? 'Simpan perubahan' : 'Simpan QR'}
           </Button>
@@ -123,7 +139,29 @@ export function Editor({ card, onDone, onDeleted }: { card?: QrCard; onDone: () 
       }
     >
       {input}
-      {source ? (
+      <input
+        ref={artFile}
+        type="file"
+        accept="image/*"
+        hidden
+        data-testid="fail-kad"
+        onChange={(e) => {
+          const f = e.target.files?.[0]
+          e.target.value = ''
+          if (f) void openArt(f)
+        }}
+      />
+      {artSource ? (
+        <ArtCropper
+          source={artSource}
+          onCancel={() => setArtSource(null)}
+          onDone={(next, average) => {
+            setArt(next)
+            setColor(average)
+            setArtSource(null)
+          }}
+        />
+      ) : source ? (
         <Cropper source={source} onDone={(r) => void onCropped(r)} onCancel={() => setSource(null)} />
       ) : !picture ? (
         <div className="grid gap-4">
@@ -143,7 +181,11 @@ export function Editor({ card, onDone, onDeleted }: { card?: QrCard; onDone: () 
       ) : (
         <div className="grid gap-6">
           <div>
-            <CardFace card={{ bank, color, owner, label, ...picture }} primary={primary} showQr />
+            <CardFace
+              card={{ bank, color, owner, label, image: picture.image, imageType: picture.imageType, readable: picture.readable, ...art }}
+              primary={primary}
+              showQr
+            />
             <div className="mt-3 grid grid-cols-2 gap-3">
               <Button onClick={choose} disabled={opening}><ImageUp size={18} /> Ganti gambar</Button>
               <Button onClick={() => void openImage(cardBlob(picture))} disabled={opening}><Crop size={18} /> Potong/putar</Button>
@@ -188,6 +230,18 @@ export function Editor({ card, onDone, onDeleted }: { card?: QrCard; onDone: () 
                 </button>
               ))}
             </div>
+          </div>
+
+          <div>
+            <span className="mb-1 block font-semibold">Gambar kad</span>
+            <p className="mb-3 text-sm text-muted">
+              Screenshot kad anda dari laman atau app bank. Gambar kekal dalam telefon ini dan tidak ikut bila QR dikongsi. Jangan guna gambar yang menunjukkan nombor kad atau CVV.
+            </p>
+            <div className={art ? 'grid grid-cols-2 gap-3' : 'grid'}>
+              <Button onClick={() => artFile.current?.click()}><CreditCard size={18} /> {art ? 'Tukar gambar' : 'Pilih gambar kad'}</Button>
+              {art && <Button tone="danger" onClick={() => { setArt(null); if (bank) setColor(colorFor(bank)) }}><Trash2 size={18} /> Buang gambar</Button>}
+            </div>
+            {artError && <p role="alert" className="mt-2 font-medium text-danger">{artError}</p>}
           </div>
 
           <Toggle checked={primary} onChange={setPrimary} title="Jadikan QR utama" hint="Dipaparkan paling depan dalam dompet." />

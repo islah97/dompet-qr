@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { backupDue, parseBackup, serialize } from '../src/lib/backup'
 import { banks, colorFor, initialsOf } from '../src/lib/banks'
 import { adjust } from '../src/components/Cropper'
+import { cardRatio, findCard, frameRect } from '../src/lib/art'
 import { straighten, turnRect } from '../src/lib/image'
 import { buildMessage, formatAmount } from '../src/lib/message'
 import { parse } from '../src/lib/router'
@@ -55,6 +56,15 @@ describe('backup', () => {
     const cards = [card('a', { image: big }), card('b', { owner: 'Éja 店', label: 'bisnes', order: 1, readable: false })]
     const out = parseBackup(serialize(cards, { ...defaultSettings, primaryId: 'b', openPrimary: true }, 99))
     expect(out).toEqual({ cards, primaryId: 'b', openPrimary: true, exportedAt: 99 })
+  })
+  it('gambar kad pergi balik; backup lama tanpa gambar masih diterima', () => {
+    const withArt = card('a', { art: bytes(9, 8, 7), artType: 'image/jpeg' })
+    const [a, b] = parseBackup(serialize([withArt, card('b', { order: 1 })], defaultSettings)).cards
+    expect(a).toEqual(withArt)
+    expect('art' in b).toBe(false)
+    const raw = JSON.parse(serialize([withArt], defaultSettings))
+    raw.cards[0].artType = 'text/html'
+    expect(() => parseBackup(JSON.stringify(raw))).toThrow()
   })
   it('tolak fail yang salah atau rosak', () => {
     const good = JSON.parse(serialize([card('a')], defaultSettings))
@@ -120,6 +130,30 @@ describe('simpanan', () => {
     const mine = [card('a')]
     mergeCards(mine, [card('b')])
     expect(mine).toHaveLength(1)
+  })
+})
+
+describe('gambar kad', () => {
+  const page = (rects: [number, number, number, number][]) => {
+    const data = new Uint8ClampedArray(200 * 400 * 4).fill(255)
+    for (const [x, y, w, h] of rects)
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) data.set([20, 60, 140, 255], (j * 200 + i) * 4)
+    return data
+  }
+  it('jumpa kad dalam screenshot dan abaikan bentuk lain', () => {
+    const found = findCard(page([[0, 0, 200, 20], [20, 100, 158, 100], [20, 250, 60, 20]]), 200, 400)
+    expect(found).toEqual({ x: 0.1, y: 0.25, w: 0.79, h: 0.25 })
+  })
+  it('tidak meneka jika tiada bentuk kad', () => {
+    expect(findCard(page([[10, 10, 80, 200]]), 200, 400)).toBeNull()
+    expect(findCard(page([]), 200, 400)).toBeNull()
+  })
+  it('bingkai potongan kekal dalam gambar dengan nisbah kad', () => {
+    const r = frameRect({ zoom: 2, cx: -50, cy: 9999 }, 1000, 2000)
+    expect(r.w / r.h).toBeCloseTo(cardRatio)
+    expect(r).toMatchObject({ x: 0, w: 500 })
+    expect(r.y + r.h).toBeCloseTo(2000)
+    expect(frameRect({ zoom: 0.1, cx: 0, cy: 0 }, 1000, 2000).w).toBe(1000)
   })
 })
 
