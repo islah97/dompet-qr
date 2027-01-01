@@ -79,7 +79,7 @@ export function Share({ card }: { card: QrCard }) {
         </div>
       }
     >
-      <div className="grid gap-5">
+      <div className="grid grid-cols-1 gap-5">
         <Segmented label="Gambar untuk dikongsi" value={format} onChange={setFormat} options={[{ value: 'kad', text: 'Kad lengkap' }, { value: 'qr', text: 'QR sahaja' }]} />
         <div className="grid h-[38dvh] min-h-56 place-items-center">
           {failed && format === 'kad' ? (

@@ -31,7 +31,7 @@ export function Reorder() {
         Seret pemegang atau guna anak panah. Susunan disimpan terus.
         {settings.primaryId && ' QR utama sentiasa di depan.'}
       </p>
-      <Motion.Group as="ul" axis="y" values={ids} onReorder={update} className="grid gap-2.5">
+      <Motion.Group as="ul" axis="y" values={ids} onReorder={update} className="grid grid-cols-1 gap-2.5">
         {ids.map((id, i) => {
           const card = cards.find((c) => c.id === id)
           return card && (

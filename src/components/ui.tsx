@@ -83,7 +83,7 @@ export function Screen({ title, onClose, children, footer }: { title: string; on
           <X />
         </IconButton>
       </header>
-      <div className="grow overflow-y-auto overscroll-contain">
+      <div className="grow overflow-y-auto overflow-x-hidden overscroll-contain">
         <div className="px-safe mx-auto w-full max-w-lg pb-8 pt-2">{children}</div>
       </div>
       {footer && (
@@ -130,7 +130,7 @@ function SheetBody({ title, onClose, children, tall }: { title: string; onClose:
             <X />
           </IconButton>
         </div>
-        <div className="px-safe flex min-h-0 grow flex-col overflow-y-auto overscroll-contain pb-2 pt-1">{children}</div>
+        <div className="px-safe flex min-h-0 grow flex-col overflow-y-auto overflow-x-hidden overscroll-contain pb-2 pt-1">{children}</div>
       </motion.div>
     </div>
   )
@@ -207,7 +207,7 @@ export function Toggle({ checked, onChange, title, hint, disabled }: {
       onClick={() => onChange(!checked)}
       className="flex min-h-12 w-full items-center gap-4 text-left disabled:opacity-60"
     >
-      <span className="grow">
+      <span className="min-w-0 grow">
         <span className="block font-semibold">{title}</span>
         {hint && <span className="mt-0.5 block text-sm text-muted">{hint}</span>}
       </span>

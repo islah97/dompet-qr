@@ -10,7 +10,7 @@ const date = new Intl.DateTimeFormat('ms-MY', { day: 'numeric', month: 'long', y
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="grid gap-4 rounded-3xl bg-surface p-5">
+    <section className="grid grid-cols-1 gap-4 rounded-3xl bg-surface p-5">
       <h2 className="text-lg font-bold">{title}</h2>
       {children}
     </section>
@@ -84,7 +84,7 @@ export function Settings() {
 
   return (
     <Screen title="Tetapan" onClose={back}>
-      <div className="grid gap-4">
+      <div className="grid grid-cols-1 gap-4">
         <Section title="Backup">
           <p className="text-[0.95rem] text-muted">
             {settings.lastBackupAt ? `Backup terakhir pada ${date.format(settings.lastBackupAt)}.` : 'Belum pernah backup.'}

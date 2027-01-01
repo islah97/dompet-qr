@@ -164,7 +164,7 @@ export function Editor({ card, onDone, onDeleted }: { card?: QrCard; onDone: () 
       ) : source ? (
         <Cropper source={source} onDone={(r) => void onCropped(r)} onCancel={() => setSource(null)} />
       ) : !picture ? (
-        <div className="grid gap-4">
+        <div className="grid grid-cols-1 gap-4">
           {!isStandalone() && (
             <Notice>
               <strong>App belum dipasang.</strong> QR yang ditambah dalam pelayar mungkin tidak muncul dalam app selepas dipasang.{' '}
@@ -179,7 +179,7 @@ export function Editor({ card, onDone, onDeleted }: { card?: QrCard; onDone: () 
           {imageError && <p role="alert" className="font-medium text-danger">{imageError}</p>}
         </div>
       ) : (
-        <div className="grid gap-6">
+        <div className="grid grid-cols-1 gap-6">
           <div>
             <CardFace
               card={{ bank, color, owner, label, image: picture.image, imageType: picture.imageType, readable: picture.readable, ...art }}

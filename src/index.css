@@ -60,7 +60,14 @@
 }
 
 @layer base {
+  /* App tidak sepatutnya boleh ditarik ke tepi atau melantun pada iPhone. */
+  html,
+  body {
+    overflow-x: hidden;
+    overscroll-behavior: none;
+  }
   html {
+    overflow-wrap: break-word;
     background: var(--canvas);
     color: var(--ink);
     -webkit-text-size-adjust: 100%;
@@ -68,7 +75,6 @@
   }
   body {
     min-height: 100dvh;
-    overscroll-behavior-y: none;
   }
   button,
   [role='button'],
