@@ -58,16 +58,26 @@ export function weaveFor(name: string, color: string): Weave {
   return { size, threads }
 }
 
-export function weaveCss(w: Weave): { backgroundImage: string; backgroundSize: string } {
-  const images: string[] = []
-  for (const dir of ['90deg', '0deg']) {
-    for (const t of w.threads) {
-      images.push(
-        `linear-gradient(${dir}, transparent ${t.at}px, ${t.color} ${t.at}px, ${t.color} ${t.at + t.width}px, transparent ${t.at + t.width}px)`,
-      )
-    }
+const tiles = new Map<string, { backgroundImage: string; backgroundSize: string }>()
+
+/**
+ * Corak sebagai satu jubin gambar yang dilukis sekali. Gradient CSS berlapis dilukis semula
+ * pada setiap bingkai animasi dan membuat leretan tersangkut.
+ */
+export function weaveTile(name: string, color: string) {
+  const key = `${name}|${color}`
+  let tile = tiles.get(key)
+  if (!tile) {
+    const w = weaveFor(name, color)
+    const scale = Math.min(3, Math.ceil(window.devicePixelRatio || 1))
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = w.size * scale
+    const ctx = canvas.getContext('2d')
+    if (ctx) paintWeave(ctx, w, canvas.width, canvas.height, scale)
+    tile = { backgroundImage: `url(${canvas.toDataURL()})`, backgroundSize: `${w.size}px ${w.size}px` }
+    tiles.set(key, tile)
   }
-  return { backgroundImage: images.join(','), backgroundSize: `${w.size}px ${w.size}px` }
+  return tile
 }
 
 export function paintWeave(ctx: CanvasRenderingContext2D, w: Weave, width: number, height: number, scale: number) {

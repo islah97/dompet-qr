@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { initialsOf, logoOf } from '../lib/banks'
 import { cardBlob } from '../lib/shareCard'
 import { labelText, type QrCard } from '../lib/types'
-import { textOn, weaveCss, weaveFor } from '../lib/weave'
+import { textOn, weaveTile } from '../lib/weave'
 
 export function useImageUrl({ image, imageType }: Pick<QrCard, 'image' | 'imageType'>): string | undefined {
   const [url, setUrl] = useState<string>()
@@ -17,7 +17,7 @@ export function useImageUrl({ image, imageType }: Pick<QrCard, 'image' | 'imageT
 
 export function useFace(bank: string, color: string) {
   return useMemo(
-    () => ({ backgroundColor: color, color: textOn(color), ...weaveCss(weaveFor(bank, color)) }),
+    () => ({ backgroundColor: color, color: textOn(color), ...weaveTile(bank, color) }),
     [bank, color],
   )
 }

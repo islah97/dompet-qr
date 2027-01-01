@@ -1,6 +1,7 @@
 import { Star } from 'lucide-react'
 import { animate, AnimatePresence, motion, useMotionValue, useReducedMotion, useTransform, type PanInfo } from 'motion/react'
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import type { QrCard } from '../lib/types'
 import { PaperFace, useFace } from './QrPaper'
 
@@ -39,7 +40,7 @@ export function Deck({ cards, activeId, primaryId, onSelect, onOpen, onStar }: {
         {cards.map((card, i) => {
           const offset = offsetOf(i, active, cards.length)
           return Math.abs(offset) < spread.length && (
-            <Paper key={card.id} card={card} offset={offset} primary={card.id === primaryId} onStep={step} onOpen={() => onOpen(card.id)} onSelect={() => onSelect(card.id)} onStar={() => onStar(card)} />
+            <Paper key={card.id} card={card} offset={offset} alone={cards.length < 2} primary={card.id === primaryId} onStep={step} onOpen={() => onOpen(card.id)} onSelect={() => onSelect(card.id)} onStar={() => onStar(card)} />
           )
         })}
       </AnimatePresence>
@@ -47,8 +48,8 @@ export function Deck({ cards, activeId, primaryId, onSelect, onOpen, onStar }: {
   )
 }
 
-function Paper({ card, offset, primary, onStep, onOpen, onSelect, onStar }: {
-  card: QrCard; offset: number; primary: boolean
+function Paper({ card, offset, alone, primary, onStep, onOpen, onSelect, onStar }: {
+  card: QrCard; offset: number; alone: boolean; primary: boolean
   onStep: (by: number) => void; onOpen: () => void; onSelect: () => void; onStar: () => void
 }) {
   const front = offset === 0
@@ -60,22 +61,38 @@ function Paper({ card, offset, primary, onStep, onOpen, onSelect, onStar }: {
   // Satu nilai mengawal kedudukan dan condong, jadi seretan dan kipas bergerak sebagai satu.
   const rotate = useTransform(x, (v) => 10 * Math.tanh(v / 60))
   const dragged = useRef(false)
+  const paper = useRef<HTMLDivElement>(null)
+  // Arah kad yang baru dileret keluar (-1 kiri, 1 kanan). Selagi belum jauh, ia kekal di atas.
+  const [toss, setToss] = useState(0)
 
   useEffect(() => {
-    if (reduced) return x.set(rest)
-    const run = animate(x, rest, spring)
+    if (reduced) {
+      x.set(rest)
+      return setToss(0)
+    }
+    if (!toss) {
+      const run = animate(x, rest, spring)
+      return () => run.stop()
+    }
+    // Keluar dahulu sehingga hampir tidak bertindih, kemudian baru menyelit ke belakang.
+    const out = toss * Math.max((paper.current?.offsetWidth ?? 300) * 0.85, Math.abs(x.get()) + 24)
+    const run = animate(x, out, { duration: 0.16, ease: 'easeOut' })
+    void run.then(() => setToss(0))
     return () => run.stop()
-  }, [rest, reduced, x])
+  }, [rest, reduced, x, toss])
 
   const onDragEnd = (_: unknown, { offset: o, velocity: v }: PanInfo) => {
-    if (o.x < -60 || v.x < -420) onStep(1)
-    else if (o.x > 60 || v.x > 420) onStep(-1)
-    animate(x, 0, spring)
+    const by = o.x < -60 || v.x < -420 ? 1 : o.x > 60 || v.x > 420 ? -1 : 0
+    if (!by || alone) return void animate(x, 0, spring)
+    // Mesti diset sebelum kad bertukar, jika tidak ia melompat ke belakang selama satu bingkai.
+    flushSync(() => setToss(-by))
+    onStep(by)
   }
 
   return (
-    <div className="pointer-events-none absolute inset-0 grid place-items-center" style={{ zIndex: 10 - depth }}>
+    <div className="pointer-events-none absolute inset-0 grid place-items-center" style={{ zIndex: toss ? 11 : 10 - depth }}>
       <motion.div
+        ref={paper}
         data-card={card.id}
         data-front={front || undefined}
         aria-hidden={!front}
@@ -110,7 +127,7 @@ function Paper({ card, offset, primary, onStep, onOpen, onSelect, onStar }: {
           </button>
         )}
         {/* Belakang kad: warna bank. Hilang apabila kad sampai ke hadapan. */}
-        <motion.span aria-hidden style={face} initial={false} animate={{ opacity: front ? 0 : 1 }} transition={{ duration: 0.22 }} className="pointer-events-none absolute inset-0 rounded-[inherit] ring-1 ring-inset ring-white/45" />
+        <motion.span aria-hidden style={face} initial={false} animate={{ opacity: front || toss ? 0 : 1 }} transition={{ duration: 0.22 }} className="pointer-events-none absolute inset-0 rounded-[inherit] ring-1 ring-inset ring-white/45" />
       </motion.div>
     </div>
   )
