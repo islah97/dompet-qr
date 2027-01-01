@@ -7,12 +7,14 @@ import { useSyncExternalStore } from 'react'
 export type Route =
   | { name: 'home' | 'tambah' | 'tetapan' | 'pasang' | 'susun' }
   | { name: 'qr'; id: string; over?: 'kongsi' | 'edit' }
+  | { name: 'kongsi' | 'edit'; id: string }
 
 export function parse(hash: string): Route {
   const [name, id, over] = hash.replace(/^#\/?/, '').split('/')
   if (name === 'qr' && id) {
     return { name, id: decodeURIComponent(id), over: over === 'kongsi' || over === 'edit' ? over : undefined }
   }
+  if ((name === 'kongsi' || name === 'edit') && id) return { name, id: decodeURIComponent(id) }
   if (name === 'tambah' || name === 'tetapan' || name === 'pasang' || name === 'susun') return { name }
   return { name: 'home' }
 }

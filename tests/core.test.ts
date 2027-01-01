@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { backupDue, parseBackup, serialize } from '../src/lib/backup'
 import { banks, colorFor, initialsOf } from '../src/lib/banks'
+import { offsetOf } from '../src/components/Deck'
 import { adjust } from '../src/components/Cropper'
 import { cardRatio, findCard, frameRect } from '../src/lib/art'
 import { straighten, turnRect } from '../src/lib/image'
@@ -190,8 +191,14 @@ describe('potong dan laluan', () => {
     expect(straighten(180)).toEqual({ turns: 2, tilt: 0 })
     expect(straighten(0.6)).toEqual({ turns: 0, tilt: 0 })
   })
+  it('dek berpusing ke dua-dua arah', () => {
+    expect([0, 1, 2, 3, 4].map((i) => offsetOf(i, 0, 5))).toEqual([0, 1, 2, -2, -1])
+    expect([0, 1, 2].map((i) => offsetOf(i, 2, 3))).toEqual([1, -1, 0])
+    expect(offsetOf(0, 0, 1)).toBe(0)
+  })
   it('laluan', () => {
     expect(parse('#/qr/abc/kongsi')).toEqual({ name: 'qr', id: 'abc', over: 'kongsi' })
+    expect(parse('#/edit/abc')).toEqual({ name: 'edit', id: 'abc' })
     expect(parse('#/entah')).toEqual({ name: 'home' })
   })
 })

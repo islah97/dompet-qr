@@ -49,28 +49,17 @@ type Face = Pick<QrCard, 'bank' | 'color' | 'owner' | 'label' | 'image' | 'image
 const shape = 'relative aspect-[1.586] w-full overflow-hidden rounded-[4.5%/7.1%] shadow-[0_-6px_18px_rgba(37,19,31,0.18),0_2px_6px_rgba(37,19,31,0.16)]'
 const gloss = <span aria-hidden className="pointer-events-none absolute inset-0 rounded-[inherit] bg-linear-135 from-white/18 via-transparent via-45% to-black/10 ring-1 ring-inset ring-white/25" />
 
-/**
- * Muka kad. Jalur atas kekal nampak apabila kad bertindih dalam timbunan.
- * `covered` bermaksud bahagian bawah kad ditutup oleh kad lain.
- */
-export function CardFace({ card, primary, showQr, covered, tag }: { card: Face; primary?: boolean; showQr?: boolean; covered?: boolean; tag?: boolean }) {
+/** Pratonton muka kad dalam borang: gambar kad pengguna, atau warna dan corak bank. */
+export function CardFace({ card, primary }: { card: Face; primary?: boolean }) {
   const face = useFace(card.bank, card.color)
   const art = useArtUrl(card)
-  const url = useImageUrl(showQr && !card.art ? card : null)
+  const url = useImageUrl(card.art ? null : card)
 
   if (card.art) {
     return (
       <div style={{ backgroundColor: card.color }} className={shape}>
         {art && <img src={art} alt="" draggable={false} className="absolute inset-0 size-full object-cover" />}
         {gloss}
-        {/* Kad dibiarkan bersih; label hanya bila perlu membezakan kad atau memberi amaran. */}
-        {(tag || !card.readable) && (
-          <span className={`absolute flex max-w-[55%] items-center gap-1.5 rounded-full bg-black/60 px-3 py-1 text-sm font-semibold text-white ${covered ? 'right-3 top-3' : 'bottom-3 left-3'}`}>
-            {!card.readable && <TriangleAlert size={15} aria-label="Kod QR tidak dapat dibaca" className="shrink-0" />}
-            {primary && <Star size={15} fill="currentColor" aria-label="QR utama" className="shrink-0" />}
-            <span className="truncate">{card.owner || 'Nama pemilik'}</span>
-          </span>
-        )}
       </div>
     )
   }

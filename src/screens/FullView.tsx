@@ -1,10 +1,10 @@
 import { ChevronLeft, ChevronRight, Pencil, Share2, Star, X } from 'lucide-react'
 import { animate, AnimatePresence, motion, useMotionValue, useReducedMotion, useTransform, type PanInfo } from 'motion/react'
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Thumb, useArtUrl, useFace, useImageUrl } from '../components/WalletCard'
+import { useEffect, useRef, useState } from 'react'
+import { Thumb, useImageUrl } from '../components/WalletCard'
 import { Button, IconButton, toast } from '../components/ui'
 import { back, go, replace } from '../lib/router'
-import { updateSettings, useStore } from '../lib/store'
+import { setActive, togglePrimary, useStore } from '../lib/store'
 import { labelText, type QrCard } from '../lib/types'
 import { useWakeLock } from '../lib/wakeLock'
 
@@ -22,7 +22,7 @@ function cardClip(): string {
     r = node.getBoundingClientRect()
   }
   const px = (n: number) => `${Math.max(0, Math.round(n))}px`
-  return `inset(${px(r.top)} ${px(innerWidth - r.right)} ${px(innerHeight - r.bottom)} ${px(r.left)} round 16px)`
+  return `inset(${px(r.top)} ${px(innerWidth - r.right)} ${px(innerHeight - r.bottom)} ${px(r.left)} round 28px)`
 }
 
 const open = 'inset(0px 0px 0px 0px round 0px)'
@@ -33,20 +33,6 @@ export function FullView({ card, cards }: { card: QrCard; cards: QrCard[] }) {
   const { settings } = useStore()
   const awake = useWakeLock()
   const reduced = useReducedMotion()
-  const face = useFace(card.bank, card.color)
-  const art = useArtUrl(card)
-  // Gambar kad diletak tepat di kedudukan kad asal supaya peralihan nampak bersambung.
-  const cover = useMemo(() => {
-    if (!card.art) return face
-    const r = cardNode(card.id)?.getBoundingClientRect()
-    return {
-      backgroundColor: card.color,
-      backgroundImage: art && `url(${art})`,
-      backgroundRepeat: 'no-repeat',
-      backgroundSize: r ? `${r.width}px ${r.height}px` : 'contain',
-      backgroundPosition: r ? `${r.left}px ${r.top}px` : 'center',
-    }
-  }, [card.id, card.art, card.color, art, face])
   const dialog = useRef<HTMLDivElement>(null)
   const [direction, setDirection] = useState(0)
   const y = useMotionValue(0)
@@ -61,6 +47,9 @@ export function FullView({ card, cards }: { card: QrCard; cards: QrCard[] }) {
     setDirection(by)
     replace(`qr/${next.id}`)
   }
+
+  // Dek di skrin utama ikut kad yang sedang dipaparkan, supaya penutupan kembali ke kad yang betul.
+  useEffect(() => setActive(card.id), [card.id])
 
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null
@@ -86,10 +75,9 @@ export function FullView({ card, cards }: { card: QrCard; cards: QrCard[] }) {
     animate(y, 0, spring)
   }
 
-  const togglePrimary = async () => {
+  const star = async () => {
     try {
-      await updateSettings(primary ? { primaryId: null, openPrimary: false } : { primaryId: card.id })
-      toast(primary ? 'Bukan lagi QR utama.' : 'Dijadikan QR utama.')
+      toast((await togglePrimary(card.id)) ? 'Dijadikan QR utama.' : 'Bukan lagi QR utama.')
     } catch {
       toast('Perubahan gagal disimpan. Cuba lagi.')
     }
@@ -118,7 +106,7 @@ export function FullView({ card, cards }: { card: QrCard; cards: QrCard[] }) {
       <motion.div style={{ y, opacity: fade }} className="mx-auto flex h-full max-w-lg flex-col">
         <header className="pt-safe px-safe flex items-center justify-between">
           <IconButton label="Tutup" onClick={back} className="-ml-2"><X /></IconButton>
-          <IconButton label={primary ? 'Buang daripada QR utama' : 'Jadikan QR utama'} aria-pressed={primary} onClick={() => void togglePrimary()} className="-mr-2 text-accent">
+          <IconButton label={primary ? 'Buang daripada QR utama' : 'Jadikan QR utama'} aria-pressed={primary} onClick={() => void star()} className="-mr-2 text-accent">
             <motion.span key={String(primary)} initial={{ scale: 0.6 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 14 }}>
               <Star fill={primary ? 'currentColor' : 'none'} />
             </motion.span>
@@ -166,16 +154,6 @@ export function FullView({ card, cards }: { card: QrCard; cards: QrCard[] }) {
           {awake && <p className="col-span-2 text-center text-sm text-muted">Skrin kekal hidup semasa QR dipaparkan</p>}
         </footer>
       </motion.div>
-
-      {!reduced && (
-        <motion.div
-          aria-hidden
-          style={cover}
-          variants={{ initial: { opacity: 1 }, shown: { opacity: 0 }, gone: { opacity: 1 } }}
-          transition={{ duration: 0.28, ease: 'easeOut' }}
-          className="pointer-events-none absolute inset-0"
-        />
-      )}
     </motion.div>
   )
 }

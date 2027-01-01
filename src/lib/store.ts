@@ -7,9 +7,11 @@ export interface State {
   status: 'loading' | 'ready' | 'error'
   cards: QrCard[]
   settings: Settings
+  /** Kad di hadapan dek. Tidak disimpan: app sentiasa bermula dengan QR utama. */
+  activeId: string | null
 }
 
-let state: State = { status: 'loading', cards: [], settings: defaultSettings }
+let state: State = { status: 'loading', cards: [], settings: defaultSettings, activeId: null }
 const listeners = new Set<() => void>()
 
 function set(next: Partial<State>) {
@@ -18,6 +20,10 @@ function set(next: Partial<State>) {
 }
 
 export const getState = () => state
+
+export const setActive = (activeId: string) => {
+  if (state.activeId !== activeId) set({ activeId })
+}
 
 export function useStore(): State {
   return useSyncExternalStore((l) => {
@@ -63,6 +69,7 @@ export async function saveCard(card: QrCard, options: { primary?: boolean } = {}
   set({
     cards: exists ? state.cards.map((c) => (c.id === card.id ? card : c)) : [...state.cards, card],
     settings,
+    activeId: card.id,
   })
   void requestPersistence()
 }
@@ -96,6 +103,15 @@ export async function updateSettings(patch: Partial<Settings>) {
   const settings = { ...state.settings, ...patch }
   set({ settings })
   await db.saveSettings(settings)
+}
+
+/** Pulangkan true jika kad kini QR utama. */
+export async function togglePrimary(id: string): Promise<boolean> {
+  const on = state.settings.primaryId !== id
+  // Kekalkan kad yang sama di hadapan walaupun susunan berubah.
+  setActive(id)
+  await updateSettings(on ? { primaryId: id } : { primaryId: null, openPrimary: false })
+  return on
 }
 
 export const markBackedUp = () =>

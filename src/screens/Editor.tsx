@@ -184,7 +184,6 @@ export function Editor({ card, onDone, onDeleted }: { card?: QrCard; onDone: () 
             <CardFace
               card={{ bank, color, owner, label, image: picture.image, imageType: picture.imageType, readable: picture.readable, ...art }}
               primary={primary}
-              showQr
             />
             <div className="mt-3 grid grid-cols-2 gap-3">
               <Button onClick={choose} disabled={opening}><ImageUp size={18} /> Ganti gambar</Button>

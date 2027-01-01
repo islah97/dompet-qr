@@ -55,18 +55,20 @@ function useUpdates() {
 }
 
 export function App() {
-  const { status, cards, settings } = useStore()
+  const { status, cards, settings, activeId } = useStore()
   const route = useRoute()
-  useTheme(settings.theme, status === 'ready')
   useOpenPrimary(status === 'ready')
   useUpdates()
 
   const ordered = displayOrder(cards, settings.primaryId)
-  const shown = route.name === 'qr' ? ordered.find((c) => c.id === route.id) : undefined
-  const over = route.name === 'qr' ? route.over : undefined
+  const target = 'id' in route ? ordered.find((c) => c.id === route.id) : undefined
+  const shown = route.name === 'qr' ? target : undefined
+  const over = route.name === 'qr' ? route.over : route.name === 'kongsi' || route.name === 'edit' ? route.name : undefined
+  const front = ordered.find((c) => c.id === activeId) ?? ordered[0]
+  useTheme(settings.theme, status === 'ready', route.name === 'home' ? (front?.color ?? '#7b1e4e') : shown && !over ? '#ffffff' : undefined)
 
   // Pautan ke QR yang sudah dipadam.
-  const missing = status === 'ready' && route.name === 'qr' && !shown
+  const missing = status === 'ready' && 'id' in route && !target
   useEffect(() => {
     if (missing) replace('')
   }, [missing])
@@ -97,8 +99,8 @@ export function App() {
         )}
       </AnimatePresence>
       <AnimatePresence>
-        {shown && over === 'kongsi' && <Share key="kongsi" card={shown} />}
-        {shown && over === 'edit' && <Editor key="edit" card={shown} onDone={back} onDeleted={goHome} />}
+        {target && over === 'kongsi' && <Share key="kongsi" card={target} />}
+        {target && over === 'edit' && <Editor key="edit" card={target} onDone={back} onDeleted={goHome} />}
         {route.name === 'tambah' && <Editor key="tambah" onDone={goHome} />}
         {route.name === 'tetapan' && <Settings key="tetapan" />}
         {route.name === 'pasang' && <Install key="pasang" />}
